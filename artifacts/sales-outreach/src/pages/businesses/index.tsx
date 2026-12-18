@@ -6,6 +6,8 @@ import { Link } from "wouter";
 import { Search, Plus, MapPin, Phone, Star } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { SAVANNAH_ZONES, zoneByDay } from "@workspace/db/market";
+import { zoneStyle } from "@/lib/zone-styles";
 
 const STATUS_COLORS: Record<string, string> = {
   not_contacted: "bg-muted text-muted-foreground",
@@ -17,10 +19,7 @@ const STATUS_COLORS: Record<string, string> = {
 
 const DAY_FILTER_OPTIONS = [
   { label: "All", value: "all" },
-  { label: "Day 1", value: "1" },
-  { label: "Day 2", value: "2" },
-  { label: "Day 3", value: "3" },
-  { label: "Day 4", value: "4" },
+  ...SAVANNAH_ZONES.map((zone) => ({ label: zone.code, value: String(zone.dayNumber) })),
   { label: "Bonus", value: "bonus" },
 ];
 
@@ -46,7 +45,7 @@ export default function BusinessesList() {
       <div className="flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Directory</h1>
-          <p className="text-sm text-muted-foreground">Manage your prospect businesses.</p>
+          <p className="text-sm text-muted-foreground">Savannah prospects by zone. Example rows are templates, not real businesses.</p>
         </div>
         <Link href="/businesses/new">
           <Button>
@@ -67,19 +66,26 @@ export default function BusinessesList() {
           />
         </div>
         <div className="flex flex-wrap gap-2">
-          {DAY_FILTER_OPTIONS.map((option) => (
+          {DAY_FILTER_OPTIONS.map((option) => {
+            const zone = option.value !== "all" && option.value !== "bonus"
+              ? zoneByDay(Number(option.value))
+              : undefined;
+            return (
             <button
               key={option.value}
+              title={zone ? `${zone.areaName} — ${zone.neighborhoods}` : undefined}
               onClick={() => setDayFilter(option.value)}
-              className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+              className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors inline-flex items-center gap-1.5 ${
                 dayFilter === option.value
                   ? "bg-primary text-primary-foreground border-primary"
                   : "bg-background text-muted-foreground border-border hover:border-foreground hover:text-foreground"
               }`}
             >
+              {zone && <span className={`h-1.5 w-1.5 rounded-full ${zoneStyle(zone.dayNumber).dot}`} />}
               {option.label}
             </button>
-          ))}
+            );
+          })}
         </div>
       </div>
 
@@ -105,6 +111,14 @@ export default function BusinessesList() {
                       <Badge variant="outline" className="capitalize text-[10px]">
                         {business.sector}
                       </Badge>
+                      {business.routeDay != null && (
+                        <Badge
+                          variant="secondary"
+                          className={`text-[10px] shadow-none ${zoneStyle(business.routeDay).badge}`}
+                        >
+                          {zoneByDay(business.routeDay)?.code ?? `Z${business.routeDay}`}
+                        </Badge>
+                      )}
                       {business.priority === 'high' && (
                         <Star className="h-4 w-4 text-red-500 fill-red-500" />
                       )}

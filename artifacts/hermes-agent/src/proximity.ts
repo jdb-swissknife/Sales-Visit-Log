@@ -32,11 +32,19 @@ export interface NearbyConfig {
   priorityWeights: Record<Priority, number>;
 }
 
+/** Savannah market zone. Override per run with HERMES_TIME_ZONE. */
+export const DEFAULT_TIME_ZONE = "America/New_York";
+
+export function resolveHermesTimeZone(): string {
+  const raw = process.env.HERMES_TIME_ZONE?.trim();
+  return raw || DEFAULT_TIME_ZONE;
+}
+
 export const DEFAULT_NEARBY_CONFIG: NearbyConfig = {
   radiusMi: 1.0,
   dropInStartHour: 9,
   dropInEndHour: 17,
-  timeZone: "America/Chicago",
+  timeZone: DEFAULT_TIME_ZONE,
   maxCards: 3,
   excludeStatuses: [],
   priorityWeights: { high: 1.0, medium: 0.5, low: 0.2 },

@@ -1,16 +1,16 @@
 import { Router, type IRouter } from "express";
 import { eq, sql, asc, desc } from "drizzle-orm";
 import { db, businessesTable, visitsTable, notesTable } from "@workspace/db";
+import { SAVANNAH_ZONES } from "@workspace/db/market";
 import { GetRoutesByDayResponse } from "@workspace/api-zod";
 
 const router: IRouter = Router();
 
-const DAY_META = [
-  { dayNumber: 1, areaName: "North", neighborhoods: "Brooklyn Center · Columbia Heights · NE Minneapolis" },
-  { dayNumber: 2, areaName: "South", neighborhoods: "Nokomis · Richfield · South Minneapolis" },
-  { dayNumber: 3, areaName: "Bloomington", neighborhoods: "I-494 Corridor · Lyndale Ave South" },
-  { dayNumber: 4, areaName: "West", neighborhoods: "St. Louis Park · Spring Lake Park" },
-];
+const DAY_META = SAVANNAH_ZONES.map((zone) => ({
+  dayNumber: zone.dayNumber,
+  areaName: zone.areaName,
+  neighborhoods: zone.neighborhoods,
+}));
 
 router.get("/routes/by-day", async (_req, res): Promise<void> => {
   const businesses = await db

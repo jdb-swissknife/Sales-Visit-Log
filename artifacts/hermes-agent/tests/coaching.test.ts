@@ -8,6 +8,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { HermesClient } from "../src/client";
+import { DEFAULT_TIME_ZONE } from "../src/proximity";
 import {
   DEFAULT_COACHING_CONFIG,
   analyzeVisits,
@@ -328,6 +329,13 @@ describe("buildCoachingCard", () => {
 // ---------------------------------------------------------------------------
 // isoWeekKey + endOfWeekIso
 // ---------------------------------------------------------------------------
+
+describe("default market zone", () => {
+  it("uses America/New_York", () => {
+    assert.equal(DEFAULT_COACHING_CONFIG.timeZone, DEFAULT_TIME_ZONE);
+    assert.equal(DEFAULT_TIME_ZONE, "America/New_York");
+  });
+});
 
 describe("isoWeekKey", () => {
   it("produces a correct ISO week for a known Friday", () => {

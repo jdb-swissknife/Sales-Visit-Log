@@ -7,6 +7,7 @@
  */
 import { HermesClient } from "./client";
 import { runNearbyProspect } from "./nearby-prospect";
+import { resolveHermesTimeZone } from "./proximity";
 
 async function main(): Promise<void> {
   const baseUrl =
@@ -18,6 +19,7 @@ async function main(): Promise<void> {
   const result = await runNearbyProspect({
     client,
     repId: process.env.HERMES_REP_ID,
+    config: { timeZone: resolveHermesTimeZone() },
   });
   console.log(JSON.stringify(result, null, 2));
 }

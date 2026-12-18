@@ -31,7 +31,8 @@ Status: complete and merged into `main` via PR #1
 ### Env flags
 - `CALLBACK_CRON_ENABLED` — default enabled; `false` to disable.
 - `CALLBACK_CRON_HOUR` — default `7`, clamped 0-23.
-- `CALLBACK_CRON_TZ_OFFSET_MIN` — default `0`.
+- `CALLBACK_CRON_TZ` — default `America/New_York` (Savannah). DST-aware.
+- `CALLBACK_CRON_TZ_OFFSET_MIN` — optional fixed override. Unset on Savannah. `0` means UTC and replaces the IANA zone.
 
 ### Test suite covers
 overdue → high; due-today → normal; superseded → none; future → none; run

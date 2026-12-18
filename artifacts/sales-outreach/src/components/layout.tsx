@@ -3,6 +3,7 @@ import { UserButton } from "@clerk/react";
 import { Briefcase, LayoutDashboard, MapPin, Route, MessageSquare, Phone, Map as MapIcon, CloudOff, RefreshCw } from "lucide-react";
 import { useOfflineQueue } from "@/hooks/use-offline-queue";
 import { CoachingFeed } from "@/components/coaching-feed";
+import { MARKET_NAME } from "@workspace/db/market";
 
 function OfflineStatusBadge() {
   const { isOnline, queuedCount, isSyncing, syncNow } = useOfflineQueue();
@@ -45,8 +46,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
   ];
 
   // Bottom nav fits 5 items comfortably on a phone
+  // Field phones need the script. Overview stays on the desktop sidebar.
   const mobileNavItems = navItems.filter((i) =>
-    ["/", "/businesses", "/routes", "/visits", "/dashboard"].includes(i.href)
+    ["/", "/businesses", "/routes", "/visits", "/script"].includes(i.href)
   );
 
   const isFullBleed = location === "/";
@@ -58,6 +60,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <div className="flex items-center gap-2 font-semibold text-primary">
           <MapPin className="h-5 w-5" />
           <span>OutreachLog</span>
+          <span className="text-xs font-medium text-muted-foreground">{MARKET_NAME}</span>
         </div>
         <div className="flex items-center gap-3">
           <OfflineStatusBadge />

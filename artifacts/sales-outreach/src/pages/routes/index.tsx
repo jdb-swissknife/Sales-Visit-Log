@@ -6,6 +6,8 @@ import { MapPin, Phone, Star, ChevronDown, ChevronRight, Building2, Route, Mic }
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { SAVANNAH_ZONES, zoneByDay } from "@workspace/db/market";
+import { zoneStyle } from "@/lib/zone-styles";
 
 const STATUS_COLORS: Record<string, string> = {
   not_contacted: "bg-muted text-muted-foreground",
@@ -13,27 +15,6 @@ const STATUS_COLORS: Record<string, string> = {
   follow_up: "bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-300",
   converted: "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300",
   not_interested: "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300",
-};
-
-const DAY_COLORS: Record<number, string> = {
-  1: "border-l-blue-500",
-  2: "border-l-green-500",
-  3: "border-l-orange-500",
-  4: "border-l-purple-500",
-};
-
-const DAY_BG: Record<number, string> = {
-  1: "bg-blue-50 dark:bg-blue-950/20",
-  2: "bg-green-50 dark:bg-green-950/20",
-  3: "bg-orange-50 dark:bg-orange-950/20",
-  4: "bg-purple-50 dark:bg-purple-950/20",
-};
-
-const DAY_BADGE_COLORS: Record<number, string> = {
-  1: "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300",
-  2: "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300",
-  3: "bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-300",
-  4: "bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-300",
 };
 
 function BusinessStopCard({ business, stopNumber }: { business: RouteBusiness; stopNumber: number }) {
@@ -167,20 +148,28 @@ function DayCard({ day }: { day: DayRoute }) {
     stopCount++;
   }
 
+  const zone = zoneByDay(day.dayNumber);
+  const style = zoneStyle(day.dayNumber);
+
   return (
-    <Card className={`border-l-4 ${DAY_COLORS[day.dayNumber] || ""}`}>
+    <Card className={`border-l-4 ${style.border}`}>
       <CardContent className="p-0">
-        <div className={`px-4 pt-4 pb-3 ${DAY_BG[day.dayNumber] || ""} rounded-t-lg`}>
+        <div className={`px-4 pt-4 pb-3 ${style.bg} rounded-t-lg`}>
           <div className="flex items-start justify-between gap-2">
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <Badge
                   variant="secondary"
-                  className={`text-xs font-bold shadow-none ${DAY_BADGE_COLORS[day.dayNumber] || ""}`}
+                  className={`text-xs font-bold shadow-none ${style.badge}`}
                 >
-                  Day {day.dayNumber}
+                  {zone?.code ?? `Z${day.dayNumber}`}
                 </Badge>
                 <h2 className="text-lg font-bold">{day.areaName}</h2>
+                {zone?.kind === "expansion" && (
+                  <Badge variant="outline" className="text-[10px] uppercase tracking-wide">
+                    Expansion
+                  </Badge>
+                )}
               </div>
               <p className="text-xs text-muted-foreground mt-0.5">{day.neighborhoods}</p>
             </div>
@@ -242,15 +231,33 @@ export default function RoutesPage() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
           <Route className="h-6 w-6" />
-          Route Plan
+          Savannah Zones
         </h1>
-        <p className="text-sm text-muted-foreground mt-1">4-day field prospecting route with geographic clustering.</p>
+        <p className="text-sm text-muted-foreground mt-1">
+          Z1–Z8 territories for a 3-rep team that can grow to 10. Assign a zone for the day and rotate. Z7 and Z8 are expansion.
+        </p>
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        {SAVANNAH_ZONES.map((zone) => {
+          const style = zoneStyle(zone.dayNumber);
+          return (
+            <div
+              key={zone.code}
+              className="flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-xs"
+            >
+              <span className={`h-2 w-2 rounded-full ${style.dot}`} />
+              <span className="font-semibold">{zone.code}</span>
+              <span className="text-muted-foreground">{zone.areaName}</span>
+            </div>
+          );
+        })}
       </div>
 
       {isLoading ? (
         <div className="space-y-4">
-          {[1, 2, 3, 4].map((i) => (
-            <Card key={i} className="animate-pulse h-48" />
+          {SAVANNAH_ZONES.map((zone) => (
+            <Card key={zone.code} className="animate-pulse h-48" />
           ))}
         </div>
       ) : (

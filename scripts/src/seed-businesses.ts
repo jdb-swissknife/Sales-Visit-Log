@@ -268,7 +268,16 @@ const EXISTING_BUSINESS_UPDATES: Record<string, { routeDay: number; isBonus: boo
 };
 
 async function main() {
-  console.log("Seeding businesses...");
+  if (process.env.SEED_MARKET !== "minneapolis") {
+    console.error(
+      "Refusing to run. This script writes Minneapolis businesses, phones, and route tags. " +
+        "Set SEED_MARKET=minneapolis and point DATABASE_URL at the Minneapolis database. " +
+        "The Savannah deployment uses lib/db seed on an empty DATABASE_URL and must not run this file.",
+    );
+    process.exit(1);
+  }
+
+  console.log("Seeding Minneapolis businesses (SEED_MARKET=minneapolis)...");
 
   const existing = await db.select({ id: businessesTable.id, name: businessesTable.name }).from(businessesTable);
   const existingNames = new Set(existing.map((b) => b.name.toLowerCase()));

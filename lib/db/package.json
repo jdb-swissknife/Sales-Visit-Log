@@ -6,7 +6,9 @@
   "exports": {
     ".": "./src/index.ts",
     "./schema": "./src/schema/index.ts",
-    "./seed": "./src/seed.ts"
+    "./seed": "./src/seed.ts",
+    "./seed-savannah": "./src/seed-savannah.ts",
+    "./market": "./src/market.ts"
   },
   "scripts": {
     "push": "drizzle-kit push --config ./drizzle.config.ts",

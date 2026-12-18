@@ -59,7 +59,8 @@ export DATABASE_URL="postgres://USER:PASS@localhost:5432/sales_visit_log_test"
 # Callback-reminder cron flags (all optional; defaults shown)
 export CALLBACK_CRON_ENABLED=true     # set false to disable the sweep
 export CALLBACK_CRON_HOUR=7           # 0-23, clamped
-export CALLBACK_CRON_TZ_OFFSET_MIN=0  # local-day offset in minutes
+export CALLBACK_CRON_TZ=America/New_York
+# Leave CALLBACK_CRON_TZ_OFFSET_MIN unset. A fixed offset overrides the IANA zone.
 ```
 
 Push the schema to the test DB before running tests:
