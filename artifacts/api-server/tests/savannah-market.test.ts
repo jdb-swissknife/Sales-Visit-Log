@@ -7,7 +7,8 @@ import {
   resolveCronOffsetMin,
   resolveSeedMarket,
 } from "@workspace/db/market";
-import { SAVANNAH_EXAMPLE_BUSINESSES } from "@workspace/db/seed-savannah";
+import { SAVANNAH_BUSINESSES } from "@workspace/db/seed-savannah";
+import { KNOWN_COORDS } from "../src/lib/geocode-coords";
 
 describe("Savannah market", () => {
   it("centers the map on Savannah and uses Eastern Time", () => {
@@ -47,15 +48,38 @@ describe("Savannah market", () => {
     assert.equal(resolveCronOffsetMin(summer, { CALLBACK_CRON_TZ: "America/Chicago" }), -300);
   });
 
-  it("ships example templates with no phone numbers and one stop per zone", () => {
-    assert.ok(SAVANNAH_EXAMPLE_BUSINESSES.length >= 8);
-    for (const business of SAVANNAH_EXAMPLE_BUSINESSES) {
-      assert.equal(business.phone, undefined);
-      assert.equal(business.address, undefined);
-      assert.match(business.name, /^\[EXAMPLE\]/);
-      assert.match(business.notes ?? "", /not a real business/i);
+  it("ships 47 verified Savannah leads with coordinates on every zone", () => {
+    assert.equal(SAVANNAH_BUSINESSES.length, 47);
+    const allowed = new Set([
+      "ROOFING",
+      "TREE SERVICE",
+      "HVAC",
+      "PLUMBING",
+      "LANDSCAPING",
+      "HOME SERVICES",
+      "PEST CONTROL",
+    ]);
+    const counts = new Map<number, number>();
+    for (const business of SAVANNAH_BUSINESSES) {
+      assert.equal(business.isBonus, false);
+      assert.equal(business.callType, "walk_in");
+      assert.ok(business.phone && business.address && business.notes);
+      assert.ok(business.latitude != null && business.longitude != null);
+      assert.ok(allowed.has(business.sector), business.sector);
+      assert.doesNotMatch(business.name, /^\[EXAMPLE\]/);
+      const coords = KNOWN_COORDS[business.address!];
+      assert.ok(coords, business.address);
+      assert.equal(coords[0], business.latitude);
+      assert.equal(coords[1], business.longitude);
+      counts.set(business.routeDay!, (counts.get(business.routeDay!) ?? 0) + 1);
     }
-    const zones = new Set(SAVANNAH_EXAMPLE_BUSINESSES.map((business) => business.routeDay));
-    assert.deepEqual([...zones].sort(), [1, 2, 3, 4, 5, 6, 7, 8]);
+    assert.deepEqual(
+      [1, 2, 3, 4, 5, 6, 7, 8].map((day) => counts.get(day)),
+      [8, 9, 4, 9, 7, 4, 3, 3],
+    );
+    const talya = SAVANNAH_BUSINESSES.find((business) => business.name === "Talya Roofing");
+    assert.equal(talya?.latitude, 32.016605);
+    assert.equal(talya?.longitude, -81.111659);
+    assert.equal(KNOWN_COORDS["1000 Boone Ave N #760, Golden Valley"]?.[0], 44.99008);
   });
 });

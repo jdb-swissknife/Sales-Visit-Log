@@ -45,7 +45,7 @@ export default function BusinessesList() {
       <div className="flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Directory</h1>
-          <p className="text-sm text-muted-foreground">Savannah prospects by zone. Example rows are templates, not real businesses.</p>
+          <p className="text-sm text-muted-foreground">Savannah prospects by zone.</p>
         </div>
         <Link href="/businesses/new">
           <Button>

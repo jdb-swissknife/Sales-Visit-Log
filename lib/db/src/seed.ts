@@ -1,8 +1,8 @@
-import { db, businessesTable } from "./index";
-import { eq } from "drizzle-orm";
+import { db, businessesTable, visitsTable } from "./index";
+import { eq, inArray } from "drizzle-orm";
 import { resolveSeedMarket, type SeedMarket } from "./market";
 import { MINNEAPOLIS_BUSINESSES, MINNEAPOLIS_SENTINEL_NAMES } from "./seed-minneapolis";
-import { SAVANNAH_EXAMPLE_BUSINESSES } from "./seed-savannah";
+import { SAVANNAH_BUSINESSES } from "./seed-savannah";
 import type { BusinessSeed } from "./seed-types";
 
 function seedKey(name: string, callType: "walk_in" | "cold_call"): string {
@@ -85,13 +85,16 @@ async function upsertBook(
   log(`Seed complete — inserted: ${inserted}, updated: ${updated}`);
 }
 
+const EXAMPLE_PREFIX = "[EXAMPLE]";
+
 /**
- * Insert the Savannah example templates into an empty database.
- * Refuses to write when Minneapolis sentinel rows are already present, and
- * does not resurrect templates once any row exists (so reps can delete the
- * examples without the next boot putting them back).
+ * Load the verified Savannah book.
+ * Refuses to write when Minneapolis sentinel rows are already present.
+ * An empty database, or one that only still has unvisited [EXAMPLE] starter
+ * rows, receives the 47 leads. Leads already stored under the same name and
+ * call type are left alone so a later boot does not duplicate or overwrite them.
  */
-async function seedSavannahExamples(log: (msg: string) => void): Promise<void> {
+async function seedSavannahBook(log: (msg: string) => void): Promise<void> {
   const existing = await loadExisting();
   const sentinel = existing.find((business) =>
     (MINNEAPOLIS_SENTINEL_NAMES as readonly string[]).includes(business.name),
@@ -99,30 +102,60 @@ async function seedSavannahExamples(log: (msg: string) => void): Promise<void> {
 
   if (sentinel) {
     log(
-      `Savannah seed refused — "${sentinel.name}" is already in this database, so this looks like the Minneapolis book. No rows were inserted or updated. Point Savannah at its own empty DATABASE_URL.`,
+      `Savannah seed refused — "${sentinel.name}" is already in this database, so this looks like the Minneapolis book. No rows were inserted, updated, or deleted. Point Savannah at its own DATABASE_URL.`,
     );
     return;
   }
 
-  if (existing.length > 0) {
+  const exampleIds = existing
+    .filter((business) => business.name.startsWith(EXAMPLE_PREFIX))
+    .map((business) => business.id);
+
+  let removed = 0;
+  if (exampleIds.length > 0) {
+    const visited = await db
+      .select({ businessId: visitsTable.businessId })
+      .from(visitsTable)
+      .where(inArray(visitsTable.businessId, exampleIds));
+    const visitedIds = new Set(visited.map((row) => row.businessId));
+    const removable = exampleIds.filter((id) => !visitedIds.has(id));
+    if (removable.length > 0) {
+      await db.delete(businessesTable).where(inArray(businessesTable.id, removable));
+      removed = removable.length;
+    }
+  }
+
+  const current = await loadExisting();
+  const existingKeys = new Set(
+    current.map((business) => seedKey(business.name, business.callType as "walk_in" | "cold_call")),
+  );
+  const missing = SAVANNAH_BUSINESSES.filter(
+    (business) => !existingKeys.has(seedKey(business.name, business.callType ?? "walk_in")),
+  );
+
+  if (missing.length === 0) {
     log(
-      `Savannah seed skipped — database already has ${existing.length} businesses. Example templates are only inserted into an empty database.`,
+      `Savannah seed skipped — all ${SAVANNAH_BUSINESSES.length} verified leads already present (${current.length} rows). Removed ${removed} unvisited example templates.`,
     );
     return;
   }
 
   log(
-    `Seeding ${SAVANNAH_EXAMPLE_BUSINESSES.length} Savannah EXAMPLE templates (not real businesses, no phone numbers)...`,
+    `Seeding ${missing.length} verified Savannah leads (${SAVANNAH_BUSINESSES.length} in the book; ${current.length} rows already in the database)...`,
   );
 
-  for (const business of SAVANNAH_EXAMPLE_BUSINESSES) {
+  for (const business of missing) {
+    const callType = business.callType ?? "walk_in";
     await db.insert(businessesTable).values({
       ...business,
-      callType: business.callType ?? "walk_in",
+      callType,
+      geocodedAt: business.latitude != null && business.longitude != null ? new Date() : null,
     });
   }
 
-  log("Savannah example seed complete. Replace the [EXAMPLE] rows with verified prospects before field use.");
+  log(
+    `Savannah seed complete — inserted ${missing.length} verified leads, removed ${removed} unvisited example templates.`,
+  );
 }
 
 export async function seedBusinesses(
@@ -138,5 +171,5 @@ export async function seedBusinesses(
     await upsertBook(MINNEAPOLIS_BUSINESSES, log);
     return;
   }
-  await seedSavannahExamples(log);
+  await seedSavannahBook(log);
 }

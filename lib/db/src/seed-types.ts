@@ -13,4 +13,6 @@ export interface BusinessSeed {
   buildingGroup?: string | null;
   callType?: "walk_in" | "cold_call";
   notes?: string;
+  latitude?: number;
+  longitude?: number;
 }
