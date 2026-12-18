@@ -11,6 +11,7 @@
  */
 import { HermesClient } from "./client";
 import { runHarness, parseRepIds } from "./harness";
+import { resolveHermesTimeZone } from "./proximity";
 
 async function main(): Promise<void> {
   const baseUrl =
@@ -24,7 +25,11 @@ async function main(): Promise<void> {
   }
 
   const client = new HermesClient({ baseUrl, apiKey });
-  const result = await runHarness({ client, repIds });
+  const result = await runHarness({
+    client,
+    repIds,
+    config: { timeZone: resolveHermesTimeZone() },
+  });
   console.log(JSON.stringify(result, null, 2));
 }
 

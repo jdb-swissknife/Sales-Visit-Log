@@ -7,6 +7,7 @@ import {
   agentSuggestionsTable,
   type AgentSuggestion,
 } from "@workspace/db";
+import { resolveCronOffsetMin } from "@workspace/db/market";
 import { logger } from "./logger";
 import { suggestionBus } from "./suggestion-bus";
 import { logEvent } from "./events";
@@ -34,9 +35,9 @@ import { logEvent } from "./events";
 const ENABLED = (process.env.CALLBACK_CRON_ENABLED ?? "true") !== "false";
 // Hour (0-23) in the rep's local day at which the daily sweep fires.
 const CRON_HOUR = clampInt(process.env.CALLBACK_CRON_HOUR, 7, 0, 23);
-// Minutes to add to UTC to reach the rep's local time (e.g. -300 for US Eastern
-// standard). Used to define "today" and the fire hour. Defaults to UTC.
-const TZ_OFFSET_MIN = Number(process.env.CALLBACK_CRON_TZ_OFFSET_MIN ?? "0") || 0;
+// Local frame is America/New_York (DST-aware) unless CALLBACK_CRON_TZ is set.
+// CALLBACK_CRON_TZ_OFFSET_MIN, when set, is a fixed override (e.g. -300). Unset
+// follows the IANA zone. Do not default this to 0 — that pins the sweep to UTC.
 
 let sweepInFlight = false;
 
@@ -59,12 +60,13 @@ function pad(n: number): string {
 
 /** Start/end of "today" and a YYYY-MM-DD key, all in the configured local frame. */
 function dayBounds(now: Date): { startOfToday: Date; endOfToday: Date; dateKey: string } {
-  const local = new Date(now.getTime() + TZ_OFFSET_MIN * 60_000);
+  const tzOffsetMin = resolveCronOffsetMin(now);
+  const local = new Date(now.getTime() + tzOffsetMin * 60_000);
   const y = local.getUTCFullYear();
   const m = local.getUTCMonth();
   const d = local.getUTCDate();
-  const startMs = Date.UTC(y, m, d, 0, 0, 0, 0) - TZ_OFFSET_MIN * 60_000;
-  const endMs = Date.UTC(y, m, d, 23, 59, 59, 999) - TZ_OFFSET_MIN * 60_000;
+  const startMs = Date.UTC(y, m, d, 0, 0, 0, 0) - tzOffsetMin * 60_000;
+  const endMs = Date.UTC(y, m, d, 23, 59, 59, 999) - tzOffsetMin * 60_000;
   return {
     startOfToday: new Date(startMs),
     endOfToday: new Date(endMs),
@@ -74,11 +76,12 @@ function dayBounds(now: Date): { startOfToday: Date; endOfToday: Date; dateKey: 
 
 /** Milliseconds from `now` until the next CRON_HOUR:00 in the local frame. */
 function msUntilNextFire(now: Date): number {
-  const local = new Date(now.getTime() + TZ_OFFSET_MIN * 60_000);
+  const tzOffsetMin = resolveCronOffsetMin(now);
+  const local = new Date(now.getTime() + tzOffsetMin * 60_000);
   const y = local.getUTCFullYear();
   const m = local.getUTCMonth();
   const d = local.getUTCDate();
-  let targetUtcMs = Date.UTC(y, m, d, CRON_HOUR, 0, 0, 0) - TZ_OFFSET_MIN * 60_000;
+  let targetUtcMs = Date.UTC(y, m, d, CRON_HOUR, 0, 0, 0) - tzOffsetMin * 60_000;
   if (targetUtcMs <= now.getTime()) targetUtcMs += 24 * 60 * 60 * 1000;
   return targetUtcMs - now.getTime();
 }
@@ -263,7 +266,7 @@ export async function runCallbackSweep(reason = "scheduled"): Promise<SweepResul
 }
 
 function formatDate(d: Date): string {
-  const local = new Date(d.getTime() + TZ_OFFSET_MIN * 60_000);
+  const local = new Date(d.getTime() + resolveCronOffsetMin(d) * 60_000);
   return `${local.getUTCFullYear()}-${pad(local.getUTCMonth() + 1)}-${pad(local.getUTCDate())}`;
 }
 

@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArrowLeft } from "lucide-react";
 import { Link } from "wouter";
+import { SAVANNAH_ZONES } from "@workspace/db/market";
 
 const formSchema = z.object({
   name: z.string().min(2, "Name is required"),
@@ -21,6 +22,7 @@ const formSchema = z.object({
   priority: z.enum(["high", "medium", "low"]).default("medium"),
   status: z.enum(["not_contacted", "contacted", "follow_up", "converted", "not_interested"]).default("not_contacted"),
   notes: z.string().optional(),
+  routeDay: z.string().optional(),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -40,12 +42,14 @@ export default function NewBusiness() {
       priority: "medium",
       status: "not_contacted",
       notes: "",
+      routeDay: "",
     },
   });
 
   function onSubmit(data: FormValues) {
+    const { routeDay: zone, ...rest } = data;
     createBusiness.mutate(
-      { data },
+      { data: { ...rest, ...(zone ? { routeDay: Number(zone) } : {}) } },
       {
         onSuccess: (business) => {
           toast({ title: "Business created successfully" });
@@ -139,6 +143,31 @@ export default function NewBusiness() {
                   )}
                 />
               </div>
+
+              <FormField
+                control={form.control}
+                name="routeDay"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Savannah zone</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Unassigned" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {SAVANNAH_ZONES.map((zone) => (
+                          <SelectItem key={zone.code} value={String(zone.dayNumber)}>
+                            {zone.code} · {zone.areaName}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
               <FormField
                 control={form.control}

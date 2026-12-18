@@ -1,8 +1,22 @@
 import { Link, useLocation } from "wouter";
 import { UserButton } from "@clerk/react";
-import { Briefcase, LayoutDashboard, MapPin, Route, MessageSquare, Phone, Map as MapIcon, CloudOff, RefreshCw } from "lucide-react";
+import { Briefcase, LayoutDashboard, MapPin, Route, MessageSquare, Phone, Map as MapIcon, CloudOff, RefreshCw, GraduationCap } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { useOfflineQueue } from "@/hooks/use-offline-queue";
 import { CoachingFeed } from "@/components/coaching-feed";
+import { MARKET_NAME } from "@workspace/db/market";
+import { APP_NAV, MOBILE_NAV } from "@/lib/nav";
+
+const NAV_ICONS: Record<string, LucideIcon> = {
+  "/": MapIcon,
+  "/dashboard": LayoutDashboard,
+  "/businesses": Briefcase,
+  "/visits": MapPin,
+  "/routes": Route,
+  "/script": MessageSquare,
+  "/training": GraduationCap,
+  "/coldcall": Phone,
+};
 
 function OfflineStatusBadge() {
   const { isOnline, queuedCount, isSyncing, syncNow } = useOfflineQueue();
@@ -34,20 +48,14 @@ function OfflineStatusBadge() {
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
 
-  const navItems = [
-    { href: "/", label: "Map", icon: MapIcon },
-    { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
-    { href: "/businesses", label: "Directory", icon: Briefcase },
-    { href: "/visits", label: "Field Notes", icon: MapPin },
-    { href: "/routes", label: "Routes", icon: Route },
-    { href: "/script", label: "Script", icon: MessageSquare },
-    { href: "/coldcall", label: "Cold Call", icon: Phone },
-  ];
-
-  // Bottom nav fits 5 items comfortably on a phone
-  const mobileNavItems = navItems.filter((i) =>
-    ["/", "/businesses", "/routes", "/visits", "/dashboard"].includes(i.href)
-  );
+  const navItems = APP_NAV.map((item) => ({
+    ...item,
+    icon: NAV_ICONS[item.href],
+  }));
+  const mobileNavItems = MOBILE_NAV.map((item) => ({
+    ...item,
+    icon: NAV_ICONS[item.href],
+  }));
 
   const isFullBleed = location === "/";
 
@@ -58,6 +66,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <div className="flex items-center gap-2 font-semibold text-primary">
           <MapPin className="h-5 w-5" />
           <span>OutreachLog</span>
+          <span className="text-xs font-medium text-muted-foreground">{MARKET_NAME}</span>
         </div>
         <div className="flex items-center gap-3">
           <OfflineStatusBadge />

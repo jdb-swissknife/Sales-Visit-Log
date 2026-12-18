@@ -17,7 +17,8 @@ import {
 
 // 18:30 America/Chicago (CDT, -05:00) on 2026-06-19.
 const NOW = new Date("2026-06-19T23:30:00Z");
-const cfg = DEFAULT_DEBRIEF_CONFIG;
+// Pin Chicago for these clock fixtures. The market default is Eastern.
+const cfg = { ...DEFAULT_DEBRIEF_CONFIG, timeZone: "America/Chicago" };
 
 interface Captured {
   method: string;
@@ -90,6 +91,12 @@ describe("parseDaySummary", () => {
   it("returns an empty parse for null/undefined", () => {
     assert.deepEqual(parseDaySummary(null), { priorities: [] });
     assert.deepEqual(parseDaySummary(undefined), { priorities: [] });
+  });
+});
+
+describe("default market zone", () => {
+  it("uses America/New_York", () => {
+    assert.equal(DEFAULT_DEBRIEF_CONFIG.timeZone, "America/New_York");
   });
 });
 

@@ -11,6 +11,7 @@
 import { HermesClient } from "./client";
 import { parseRepIds } from "./harness";
 import { runCoaching, type RunCoachingResult } from "./coaching";
+import { resolveHermesTimeZone } from "./proximity";
 
 interface RepOutcome {
   repId: string;
@@ -32,6 +33,7 @@ async function main(): Promise<void> {
 
   const client = new HermesClient({ baseUrl, apiKey });
   const now = new Date();
+  const timeZone = resolveHermesTimeZone();
   const reps: RepOutcome[] = [];
   let totalPosted = 0;
 
@@ -52,7 +54,7 @@ async function main(): Promise<void> {
         }`;
       }
 
-      const result = await runCoaching({ client, repId, now, agentRunId });
+      const result = await runCoaching({ client, repId, now, agentRunId, config: { timeZone } });
       outcome.result = result;
       totalPosted += result.posted;
     } catch (err) {

@@ -13,7 +13,7 @@
  * a thrown I/O error still marks the run failed.
  */
 import type { HermesClient, RunStatus } from "./client";
-import { localDateInZone, zoneOffsetMinutes } from "./proximity";
+import { DEFAULT_TIME_ZONE, localDateInZone, zoneOffsetMinutes } from "./proximity";
 import type { SuggestionPayload } from "./types";
 
 export interface DebriefConfig {
@@ -30,7 +30,7 @@ export interface DebriefConfig {
 }
 
 export const DEFAULT_DEBRIEF_CONFIG: DebriefConfig = {
-  timeZone: "America/Chicago",
+  timeZone: DEFAULT_TIME_ZONE,
   maxPriorities: 3,
   maxStaleHours: 36,
 };

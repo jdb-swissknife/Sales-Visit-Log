@@ -13,6 +13,7 @@ import {
 import type { BusinessCtx } from "../src/types";
 
 const cfg: NearbyConfig = { ...DEFAULT_NEARBY_CONFIG };
+const chicago: NearbyConfig = { ...DEFAULT_NEARBY_CONFIG, timeZone: "America/Chicago" };
 
 function biz(p: Partial<BusinessCtx> & { id: number }): BusinessCtx {
   return {
@@ -43,15 +44,22 @@ describe("haversineMiles", () => {
 });
 
 describe("isWithinDropInWindow", () => {
+  it("defaults the market zone to America/New_York", () => {
+    assert.equal(DEFAULT_NEARBY_CONFIG.timeZone, "America/New_York");
+  });
   it("true at noon Chicago", () => {
     // 2026-06-19 17:00Z = 12:00 America/Chicago (CDT, -5)
-    assert.equal(isWithinDropInWindow(new Date("2026-06-19T17:00:00Z"), cfg), true);
+    assert.equal(isWithinDropInWindow(new Date("2026-06-19T17:00:00Z"), chicago), true);
+  });
+  it("true at noon Eastern", () => {
+    // 2026-06-19 16:00Z = 12:00 America/New_York (EDT, -4)
+    assert.equal(isWithinDropInWindow(new Date("2026-06-19T16:00:00Z"), cfg), true);
   });
   it("false at 7am Chicago", () => {
-    assert.equal(isWithinDropInWindow(new Date("2026-06-19T12:00:00Z"), cfg), false);
+    assert.equal(isWithinDropInWindow(new Date("2026-06-19T12:00:00Z"), chicago), false);
   });
   it("false at 6pm Chicago (window is exclusive at end)", () => {
-    assert.equal(isWithinDropInWindow(new Date("2026-06-19T23:00:00Z"), cfg), false);
+    assert.equal(isWithinDropInWindow(new Date("2026-06-19T23:00:00Z"), chicago), false);
   });
 });
 

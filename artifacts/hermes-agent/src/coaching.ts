@@ -18,7 +18,7 @@
  * run lifecycle so a thrown I/O error still marks the run failed.
  */
 import type { HermesClient, RunStatus } from "./client";
-import { localDateInZone, zoneOffsetMinutes } from "./proximity";
+import { DEFAULT_TIME_ZONE, localDateInZone, zoneOffsetMinutes } from "./proximity";
 import type { BusinessCtx, EventItem, SuggestionPayload } from "./types";
 
 // ---------------------------------------------------------------------------
@@ -45,7 +45,7 @@ export interface CoachingConfig {
 }
 
 export const DEFAULT_COACHING_CONFIG: CoachingConfig = {
-  timeZone: "America/Chicago",
+  timeZone: DEFAULT_TIME_ZONE,
   minVisits: 5,
   maxLookback: 50,
   maxEventAgeHours: 168, // 7 days

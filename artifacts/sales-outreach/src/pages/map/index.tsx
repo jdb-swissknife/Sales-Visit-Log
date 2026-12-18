@@ -17,6 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { CheckCircle2, PhoneMissed, CalendarClock, XCircle, MapPin, Navigation } from "lucide-react";
+import { MAP_DEFAULT_CENTER, MAP_DEFAULT_ZOOM } from "@workspace/db/market";
 
 const STATUS_COLORS: Record<string, string> = {
   not_contacted: "#64748b", // slate
@@ -55,8 +56,6 @@ const CALLBACK_PRESETS = [
   { label: "In 3 days", days: 3 },
   { label: "Next week", days: 7 },
 ];
-
-const MINNEAPOLIS: [number, number] = [-93.2650, 44.9778];
 
 export default function MapPage() {
   const mapContainer = useRef<HTMLDivElement>(null);
@@ -102,8 +101,8 @@ export default function MapPage() {
       map = new maplibregl.Map({
         container: mapContainer.current,
         style: "https://tiles.openfreemap.org/styles/liberty",
-        center: MINNEAPOLIS,
-        zoom: 12,
+        center: MAP_DEFAULT_CENTER,
+        zoom: MAP_DEFAULT_ZOOM,
         attributionControl: { compact: true },
       });
     } catch (err) {
